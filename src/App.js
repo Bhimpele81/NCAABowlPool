@@ -5,7 +5,7 @@ import SelectionPhase from './pages/SelectionPhase';
 import AdminPanel from './pages/AdminPanel';
 import NavBar from './components/NavBar';
 import { loadState, saveState, subscribeToState } from './utils/supabase';
-import { SEASON_LABEL, STORAGE_KEY, PREV_ROW_ID, PREV_STORAGE_KEY, isCurrentSeasonState } from './season';
+import { SEASON_LABEL, STORAGE_KEY, PREV_ROW_ID, PREV_STORAGE_KEY, isCurrentSeasonState, validResults } from './season';
 
 const DEFAULT_STATE = {
   games: [], picks: {}, results: {}, lockTime: null, phase: 'setup', season: SEASON_LABEL,
@@ -110,12 +110,18 @@ export default function App() {
     }, 800);
   }, [state]);
 
-  // Winners cannot exist before picks lock. Clear any entered by mistake during setup or picking.
+  // Winners cannot exist before picks lock or for games not yet played. Clear any entered by mistake.
   useEffect(() => {
     if (!loaded.current) return;
-    if ((state.phase === 'setup' || state.phase === 'picking') && Object.keys(state.results || {}).length > 0)
+    const stored = state.results || {};
+    const keep = validResults(state);
+    if (state.phase === 'locked' || state.phase === 'tracking') {
+      // After lock, drop only winners for games not yet played
+      if (Object.keys(keep).length !== Object.keys(stored).length) setState(s => ({ ...s, results: keep }));
+    } else if (Object.keys(stored).length > 0) {
       setState(s => ({ ...s, results: {} }));
-  }, [state.phase, state.results, online]);
+    }
+  }, [state, online]);
 
   // Auto-lock picks
   useEffect(() => {

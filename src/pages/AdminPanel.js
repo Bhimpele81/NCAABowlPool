@@ -88,6 +88,12 @@ export default function AdminPanel({ state, updateState }) {
     showToast('Lock time saved');
   };
 
+  const clearWinners = () => {
+    if (!window.confirm('Clear all game winners? Games, picks, and lock time are kept.')) return;
+    updateState({ results: {} });
+    showToast('All winners cleared');
+  };
+
   const clearAll = () => {
     if (!window.confirm('Clear ALL data?')) return;
     updateState({ games: [], picks: {}, results: {}, lockTime: null, phase: 'setup' });
@@ -135,6 +141,7 @@ export default function AdminPanel({ state, updateState }) {
                 Locks: {new Date(lockTime).toLocaleString()}
               </div>
             )}
+            <button className="btn btn-danger btn-sm" onClick={clearWinners} style={{ marginRight:8 }}>Clear Winners</button>
             <button className="btn btn-danger btn-sm" onClick={clearAll}>🗑 Clear All Data</button>
           </div>
         </div>

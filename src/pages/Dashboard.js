@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { calcTotals, calcGameResult, formatMoney, moneyClass } from '../utils/scoring';
-import { SEASON_LABEL, SEASON_START_YEAR } from '../season';
+import { SEASON_LABEL, SEASON_START_YEAR, isFutureGame, validResults } from '../season';
 
 function Countdown({ lockTime }) {
   const [remaining, setRemaining] = useState('');
@@ -45,9 +45,9 @@ function isPast(dateStr) {
 
 export default function Dashboard({ state, updateState }) {
   const { games, picks, lockTime, phase } = state;
-  // Winners only count once picks are locked (no game is played before then)
+  // Winners only count once picks are locked, and only for games already played
   const resultsOpen = phase === 'locked' || phase === 'tracking';
-  const results = resultsOpen ? (state.results || {}) : {};
+  const results = validResults(state);
 
   if (!games || games.length === 0) {
     return (
@@ -78,6 +78,7 @@ export default function Dashboard({ state, updateState }) {
 
   const setResult = (gameId, winner) => {
     if (!updateState || !resultsOpen) return;
+    if (isFutureGame(games.find(g => g.id === gameId)?.date)) return;
     const nr = { ...state.results };
     if (nr[gameId] === winner) delete nr[gameId]; else nr[gameId] = winner;
     updateState({ results: nr });
@@ -89,6 +90,7 @@ export default function Dashboard({ state, updateState }) {
 
   // Reusable game row renderer for desktop table
   const renderDesktopRow = (game) => {
+    const canSet = resultsOpen && !isFutureGame(game.date);
     const result     = results[game.id];
     const billPick   = picks[game.id]?.bill   || game.team2;
     const donPick    = picks[game.id]?.don    || game.team1;
@@ -125,8 +127,8 @@ export default function Dashboard({ state, updateState }) {
         <td><span style={{ fontWeight:600, color:'var(--don)', fontSize:13 }}>{donPick}</span><span style={{ color:'var(--text-dim)', fontSize:11, marginLeft:4 }}>{donSpread}</span></td>
         <td>
           <div style={{ display:'flex', gap:5 }}>
-            <button disabled={!resultsOpen} title={resultsOpen ? '' : 'Winners can be entered after picks lock'} onClick={() => setResult(game.id, 'bill')} style={{ opacity: resultsOpen ? 1 : 0.35,  minWidth:52, height:34, borderRadius:'var(--radius-sm)', fontSize:13, fontWeight:700, cursor: resultsOpen ? 'pointer' : 'not-allowed', border: result === 'bill' ? '2px solid var(--blue)' : '1px solid var(--navy-border)', background: result === 'bill' ? 'var(--bill-bg)' : 'var(--navy-light)', color: result === 'bill' ? 'var(--bill)' : 'var(--text-muted)', transition:'all 0.15s' }}>Bill</button>
-            <button disabled={!resultsOpen} title={resultsOpen ? '' : 'Winners can be entered after picks lock'} onClick={() => setResult(game.id, 'don')} style={{ opacity: resultsOpen ? 1 : 0.35,  minWidth:52, height:34, borderRadius:'var(--radius-sm)', fontSize:13, fontWeight:700, cursor: resultsOpen ? 'pointer' : 'not-allowed', border: result === 'don' ? '2px solid var(--red)' : '1px solid var(--navy-border)', background: result === 'don' ? 'var(--don-bg)' : 'var(--navy-light)', color: result === 'don' ? 'var(--don)' : 'var(--text-muted)', transition:'all 0.15s' }}>Don</button>
+            <button disabled={!canSet} title={canSet ? '' : 'Winners can be entered after picks lock and the game is played'} onClick={() => setResult(game.id, 'bill')} style={{ opacity: canSet ? 1 : 0.35,  minWidth:52, height:34, borderRadius:'var(--radius-sm)', fontSize:13, fontWeight:700, cursor: canSet ? 'pointer' : 'not-allowed', border: result === 'bill' ? '2px solid var(--blue)' : '1px solid var(--navy-border)', background: result === 'bill' ? 'var(--bill-bg)' : 'var(--navy-light)', color: result === 'bill' ? 'var(--bill)' : 'var(--text-muted)', transition:'all 0.15s' }}>Bill</button>
+            <button disabled={!canSet} title={canSet ? '' : 'Winners can be entered after picks lock and the game is played'} onClick={() => setResult(game.id, 'don')} style={{ opacity: canSet ? 1 : 0.35,  minWidth:52, height:34, borderRadius:'var(--radius-sm)', fontSize:13, fontWeight:700, cursor: canSet ? 'pointer' : 'not-allowed', border: result === 'don' ? '2px solid var(--red)' : '1px solid var(--navy-border)', background: result === 'don' ? 'var(--don-bg)' : 'var(--navy-light)', color: result === 'don' ? 'var(--don)' : 'var(--text-muted)', transition:'all 0.15s' }}>Don</button>
           </div>
         </td>
         <td className="money-cell">
@@ -149,6 +151,7 @@ export default function Dashboard({ state, updateState }) {
 
   // Reusable mobile card renderer
   const renderMobileCard = (game) => {
+    const canSet = resultsOpen && !isFutureGame(game.date);
     const result     = results[game.id];
     const billPick   = picks[game.id]?.bill   || game.team2;
     const donPick    = picks[game.id]?.don    || game.team1;
@@ -182,17 +185,17 @@ export default function Dashboard({ state, updateState }) {
           </div>
         </div>
         <div style={{ display:'flex', gap:6, flexShrink:0 }}>
-          <button disabled={!resultsOpen} title={resultsOpen ? '' : 'Winners can be entered after picks lock'} onClick={() => setResult(game.id, 'bill')} style={{ opacity: resultsOpen ? 1 : 0.35, 
+          <button disabled={!canSet} title={canSet ? '' : 'Winners can be entered after picks lock and the game is played'} onClick={() => setResult(game.id, 'bill')} style={{ opacity: canSet ? 1 : 0.35, 
             width:40, height:40, borderRadius:'var(--radius-sm)',
-            fontSize:14, fontWeight:800, cursor: resultsOpen ? 'pointer' : 'not-allowed',
+            fontSize:14, fontWeight:800, cursor: canSet ? 'pointer' : 'not-allowed',
             border: result === 'bill' ? '2px solid var(--blue)' : '1px solid var(--navy-border)',
             background: result === 'bill' ? 'var(--bill-bg)' : 'var(--navy-light)',
             color: result === 'bill' ? 'var(--bill)' : 'var(--text-muted)',
             WebkitTapHighlightColor:'transparent',
           }}>B</button>
-          <button disabled={!resultsOpen} title={resultsOpen ? '' : 'Winners can be entered after picks lock'} onClick={() => setResult(game.id, 'don')} style={{ opacity: resultsOpen ? 1 : 0.35, 
+          <button disabled={!canSet} title={canSet ? '' : 'Winners can be entered after picks lock and the game is played'} onClick={() => setResult(game.id, 'don')} style={{ opacity: canSet ? 1 : 0.35, 
             width:40, height:40, borderRadius:'var(--radius-sm)',
-            fontSize:14, fontWeight:800, cursor: resultsOpen ? 'pointer' : 'not-allowed',
+            fontSize:14, fontWeight:800, cursor: canSet ? 'pointer' : 'not-allowed',
             border: result === 'don' ? '2px solid var(--red)' : '1px solid var(--navy-border)',
             background: result === 'don' ? 'var(--don-bg)' : 'var(--navy-light)',
             color: result === 'don' ? 'var(--don)' : 'var(--text-muted)',
