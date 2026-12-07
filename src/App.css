@@ -297,17 +297,18 @@ body {
   flex: 1; background: var(--navy-light); border: 1px solid var(--navy-border);
   border-radius: var(--radius-sm); padding: 6px 10px;
   cursor: pointer; font-family: var(--font-body); font-size: 12px;
-  font-weight: 500; color: var(--text-muted); transition: all 0.15s;
+  font-weight: 500; color: var(--text); transition: all 0.15s;
   display: flex; flex-direction: column; align-items: center; gap: 1px;
 }
-.team-btn:hover { border-color: var(--text-muted); color: var(--text); }
-.team-btn-team   { font-weight: 600; font-size: 12px; }
-.team-btn-spread { font-size: 10px; opacity: 0.65; }
+.team-btn:hover:not(:disabled) { border-color: var(--blue-light); color: var(--white); }
+.team-btn-team   { font-weight: 700; font-size: 13px; }
+.team-btn-spread { font-size: 11px; color: var(--blue-pale); }
 .team-btn.selected.bill-sel { background: var(--bill-bg); border-color: var(--blue); color: var(--bill); }
 .team-btn.selected.don-sel  { background: var(--don-bg);  border-color: var(--red);  color: var(--don); }
-.team-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.team-btn.selected .team-btn-spread { color: inherit; opacity: 0.85; }
+.team-btn:disabled { opacity: 0.85; cursor: not-allowed; }
 .pick-status { font-size: 16px; text-align: center; }
-.other-assigned { font-size: 12px; color: var(--text-dim); font-style: italic; padding: 6px 0; }
+.other-assigned { font-size: 12px; color: var(--text-muted); font-style: italic; padding: 6px 0; }
 
 .locked-banner {
   background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.3);
