@@ -44,7 +44,10 @@ function isPast(dateStr) {
 }
 
 export default function Dashboard({ state, updateState }) {
-  const { games, picks, results, lockTime, phase } = state;
+  const { games, picks, lockTime, phase } = state;
+  // Winners only count once picks are locked (no game is played before then)
+  const resultsOpen = phase === 'locked' || phase === 'tracking';
+  const results = resultsOpen ? (state.results || {}) : {};
 
   if (!games || games.length === 0) {
     return (
@@ -73,11 +76,9 @@ export default function Dashboard({ state, updateState }) {
   const leaderAmount = billTotal > donTotal ? billTotal : donTotal > billTotal ? donTotal : 0;
   const leaderColor  = billTotal > donTotal ? 'var(--bill)' : donTotal > billTotal ? 'var(--don)' : 'var(--text-muted)';
 
-  // Winners can only be entered once picks are locked (no game is played before then)
-  const resultsOpen = phase === 'locked' || phase === 'tracking';
   const setResult = (gameId, winner) => {
     if (!updateState || !resultsOpen) return;
-    const nr = { ...results };
+    const nr = { ...state.results };
     if (nr[gameId] === winner) delete nr[gameId]; else nr[gameId] = winner;
     updateState({ results: nr });
   };
@@ -265,7 +266,8 @@ export default function Dashboard({ state, updateState }) {
       </div>
 
       {/* ── MOBILE CARDS ── */}
-      <div className="mobile-only" style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:16 }}>
+      <div className="mobile-only">
+        <div style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:16 }}>
         {upcomingGames.map(renderMobileCard)}
         {pastGames.length > 0 && (
           <div style={{ display:'flex', alignItems:'center', gap:10, margin:'6px 0' }}>
@@ -275,6 +277,7 @@ export default function Dashboard({ state, updateState }) {
           </div>
         )}
         {pastGames.map(renderMobileCard)}
+        </div>
       </div>
 
       {/* Rules */}
