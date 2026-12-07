@@ -110,6 +110,13 @@ export default function App() {
     }, 800);
   }, [state]);
 
+  // Winners cannot exist before picks lock. Clear any entered by mistake during setup or picking.
+  useEffect(() => {
+    if (!loaded.current) return;
+    if ((state.phase === 'setup' || state.phase === 'picking') && Object.keys(state.results || {}).length > 0)
+      setState(s => ({ ...s, results: {} }));
+  }, [state.phase, state.results, online]);
+
   // Auto-lock picks
   useEffect(() => {
     if (state.lockTime && state.phase === 'picking') {

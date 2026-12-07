@@ -73,8 +73,10 @@ export default function Dashboard({ state, updateState }) {
   const leaderAmount = billTotal > donTotal ? billTotal : donTotal > billTotal ? donTotal : 0;
   const leaderColor  = billTotal > donTotal ? 'var(--bill)' : donTotal > billTotal ? 'var(--don)' : 'var(--text-muted)';
 
+  // Winners can only be entered once picks are locked (no game is played before then)
+  const resultsOpen = phase === 'locked' || phase === 'tracking';
   const setResult = (gameId, winner) => {
-    if (!updateState) return;
+    if (!updateState || !resultsOpen) return;
     const nr = { ...results };
     if (nr[gameId] === winner) delete nr[gameId]; else nr[gameId] = winner;
     updateState({ results: nr });
@@ -122,8 +124,8 @@ export default function Dashboard({ state, updateState }) {
         <td><span style={{ fontWeight:600, color:'var(--don)', fontSize:13 }}>{donPick}</span><span style={{ color:'var(--text-dim)', fontSize:11, marginLeft:4 }}>{donSpread}</span></td>
         <td>
           <div style={{ display:'flex', gap:5 }}>
-            <button onClick={() => setResult(game.id, 'bill')} style={{ minWidth:52, height:34, borderRadius:'var(--radius-sm)', fontSize:13, fontWeight:700, cursor:'pointer', border: result === 'bill' ? '2px solid var(--blue)' : '1px solid var(--navy-border)', background: result === 'bill' ? 'var(--bill-bg)' : 'var(--navy-light)', color: result === 'bill' ? 'var(--bill)' : 'var(--text-muted)', transition:'all 0.15s' }}>Bill</button>
-            <button onClick={() => setResult(game.id, 'don')} style={{ minWidth:52, height:34, borderRadius:'var(--radius-sm)', fontSize:13, fontWeight:700, cursor:'pointer', border: result === 'don' ? '2px solid var(--red)' : '1px solid var(--navy-border)', background: result === 'don' ? 'var(--don-bg)' : 'var(--navy-light)', color: result === 'don' ? 'var(--don)' : 'var(--text-muted)', transition:'all 0.15s' }}>Don</button>
+            <button disabled={!resultsOpen} title={resultsOpen ? '' : 'Winners can be entered after picks lock'} onClick={() => setResult(game.id, 'bill')} style={{ opacity: resultsOpen ? 1 : 0.35,  minWidth:52, height:34, borderRadius:'var(--radius-sm)', fontSize:13, fontWeight:700, cursor: resultsOpen ? 'pointer' : 'not-allowed', border: result === 'bill' ? '2px solid var(--blue)' : '1px solid var(--navy-border)', background: result === 'bill' ? 'var(--bill-bg)' : 'var(--navy-light)', color: result === 'bill' ? 'var(--bill)' : 'var(--text-muted)', transition:'all 0.15s' }}>Bill</button>
+            <button disabled={!resultsOpen} title={resultsOpen ? '' : 'Winners can be entered after picks lock'} onClick={() => setResult(game.id, 'don')} style={{ opacity: resultsOpen ? 1 : 0.35,  minWidth:52, height:34, borderRadius:'var(--radius-sm)', fontSize:13, fontWeight:700, cursor: resultsOpen ? 'pointer' : 'not-allowed', border: result === 'don' ? '2px solid var(--red)' : '1px solid var(--navy-border)', background: result === 'don' ? 'var(--don-bg)' : 'var(--navy-light)', color: result === 'don' ? 'var(--don)' : 'var(--text-muted)', transition:'all 0.15s' }}>Don</button>
           </div>
         </td>
         <td className="money-cell">
@@ -179,17 +181,17 @@ export default function Dashboard({ state, updateState }) {
           </div>
         </div>
         <div style={{ display:'flex', gap:6, flexShrink:0 }}>
-          <button onClick={() => setResult(game.id, 'bill')} style={{
+          <button disabled={!resultsOpen} title={resultsOpen ? '' : 'Winners can be entered after picks lock'} onClick={() => setResult(game.id, 'bill')} style={{ opacity: resultsOpen ? 1 : 0.35, 
             width:40, height:40, borderRadius:'var(--radius-sm)',
-            fontSize:14, fontWeight:800, cursor:'pointer',
+            fontSize:14, fontWeight:800, cursor: resultsOpen ? 'pointer' : 'not-allowed',
             border: result === 'bill' ? '2px solid var(--blue)' : '1px solid var(--navy-border)',
             background: result === 'bill' ? 'var(--bill-bg)' : 'var(--navy-light)',
             color: result === 'bill' ? 'var(--bill)' : 'var(--text-muted)',
             WebkitTapHighlightColor:'transparent',
           }}>B</button>
-          <button onClick={() => setResult(game.id, 'don')} style={{
+          <button disabled={!resultsOpen} title={resultsOpen ? '' : 'Winners can be entered after picks lock'} onClick={() => setResult(game.id, 'don')} style={{ opacity: resultsOpen ? 1 : 0.35, 
             width:40, height:40, borderRadius:'var(--radius-sm)',
-            fontSize:14, fontWeight:800, cursor:'pointer',
+            fontSize:14, fontWeight:800, cursor: resultsOpen ? 'pointer' : 'not-allowed',
             border: result === 'don' ? '2px solid var(--red)' : '1px solid var(--navy-border)',
             background: result === 'don' ? 'var(--don-bg)' : 'var(--navy-light)',
             color: result === 'don' ? 'var(--don)' : 'var(--text-muted)',
