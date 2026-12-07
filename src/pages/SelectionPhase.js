@@ -12,6 +12,12 @@ function PicksView({ playerKey, games, picks, updateState, isLocked }) {
 
   const handlePick = (gameId, team, spread) => {
     if (isLocked) return;
+    // Clicking the team already picked clears the pick
+    if (picks[gameId]?.[playerKey] === team) {
+      const { [playerKey]: _t, [`${playerKey}Spread`]: _s, ...rest } = picks[gameId];
+      updateState({ picks: { ...picks, [gameId]: rest } });
+      return;
+    }
     updateState({
       picks: {
         ...picks,
