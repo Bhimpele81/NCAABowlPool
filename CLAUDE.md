@@ -12,17 +12,19 @@ sync, deployed as a static site on Render at **https://ncaabowlpool.onrender.com
 the NASCAR Pool and PGA Pool apps.
 
 ## Where things live
-- `src/App.js`: state container. Loads from Supabase on start, subscribes to realtime changes,
-  saves to Supabase (debounced 800 ms) and localStorage (`bowl_pool_v3`) on every user change.
-  Contains a large `SEED_STATE` (the full 2025-26 season, 45 games with picks and results) used
-  only when localStorage is empty. Auto-locks picks when `lockTime` passes.
+- `src/season.js`: the current season (label, start year, Supabase row id, localStorage key).
+  Update it once a year; each season gets its own Supabase row, so past seasons stay untouched.
+- `src/App.js`: state container. Loads from Supabase on start (retries every 15 s), subscribes to
+  realtime changes, saves to Supabase (debounced 800 ms) on user changes and to localStorage always.
+  It saves nothing to Supabase until the shared copy has loaded, so a stale device cannot overwrite
+  it. If the season's row does not exist yet, it is created from a current-season schedule found in
+  the previous row or this device's copy. Auto-locks picks when `lockTime` passes.
 - `src/pages/Dashboard.js`: game table with the single **Result** column (replaced separate Bill$ and
-  Don$ columns), totals, records, lock countdown. `parseGameDate` hardcodes Dec = 2025 and
-  Jan/Feb = 2026.
+  Don$ columns), totals, records, lock countdown. Dates use `SEASON_START_YEAR` from `season.js`.
 - `src/pages/SelectionPhase.js`: the Picks page (each player picks the games assigned to them).
 - `src/pages/AdminPanel.js`: CSV upload (papaparse), manual game add, results entry, lock time, phase.
-- `src/utils/scoring.js`: payout math. `src/utils/supabase.js`: client, single row `pool_state`
-  with `id = 'bowl_pool_2025'`, realtime channel on that row.
+- `src/utils/scoring.js`: payout math. `src/utils/supabase.js`: client, one `pool_state` row per
+  season (`bowl_pool_2025` holds 2025-26, `bowl_pool_2026` holds 2026-27), realtime on that row.
 - `src/components/NavBar.js` is the header in use; `src/NavBar.js` and `src/App.css.nascar` are leftovers.
 - `public/health.html` is the UptimeRobot ping target.
 
@@ -45,8 +47,8 @@ the NASCAR Pool and PGA Pool apps.
 ## Data safety
 - Realtime updates from Supabase set `isRemoteUpdate` so they are **not** echoed back as saves. That
   guard is why this app did not have the stale-device overwrite bug NASCAR had. Keep it.
-- `SEED_STATE` is a fallback only. If a future you replaces it, remember an empty Supabase row plus an
-  empty localStorage means the app shows whatever is seeded.
+- There is no built-in seed data anymore. Saves are blocked until the Supabase load succeeds, and a
+  failed save or load shows Offline in the header (it used to show Live even when saves failed).
 
 ## Standing rules from Bill (follow without being asked)
 - **Never use em dashes** anywhere (UI text, comments, commits, docs). Use commas, colons,

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { calcTotals, calcGameResult, formatMoney, moneyClass } from '../utils/scoring';
+import { SEASON_LABEL, SEASON_START_YEAR } from '../season';
 
 function Countdown({ lockTime }) {
   const [remaining, setRemaining] = useState('');
@@ -30,8 +31,8 @@ function parseGameDate(dateStr) {
   const months = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
   const month = months[parts[1]];
   if (month === undefined) return new Date(9999, 0, 1);
-  // Jan/Feb = 2026, Dec = 2025
-  const year = month <= 1 ? 2026 : 2025;
+  // Jan/Feb are the year after the season starts
+  const year = month <= 1 ? SEASON_START_YEAR + 1 : SEASON_START_YEAR;
   return new Date(year, month, day);
 }
 
@@ -50,7 +51,7 @@ export default function Dashboard({ state, updateState }) {
       <div>
         <div className="dashboard-hero">
           <div>
-            <div className="hero-season">2025–26 Season — Running Total</div>
+            <div className="hero-season">{SEASON_LABEL} Season: Running Total</div>
             <div className="hero-leader">Bowl Pool</div>
             <div className="hero-sub">No games loaded yet</div>
           </div>
@@ -204,7 +205,7 @@ export default function Dashboard({ state, updateState }) {
       {/* Hero */}
       <div className="dashboard-hero">
         <div>
-          <div className="hero-season">2025–26 Season — Running Total</div>
+          <div className="hero-season">{SEASON_LABEL} Season: Running Total</div>
           <div className="hero-leader">
             <span style={{ color: leaderColor }}>{leaderName} </span>
             {leaderAmount !== 0 && <span className="amount">{formatMoney(leaderAmount)}</span>}
