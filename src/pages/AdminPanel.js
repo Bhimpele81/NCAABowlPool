@@ -30,7 +30,7 @@ function Toast({ msg, onDone }) {
 }
 
 // A team not known yet (later playoff rounds), like "TBA" or blank
-const isTBA = (team) => !team || /^(tba|tbd)$/i.test(String(team).trim());
+const isTBA = (team) => !team || /\b(tba|tbd|winner|loser)\b/i.test(String(team).trim());
 
 // Fill in a playoff game's teams once earlier rounds are decided. Games set here stay
 // pickable after the pool locks, until their game date.

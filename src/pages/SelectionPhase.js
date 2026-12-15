@@ -7,7 +7,7 @@ import { isFutureGame } from '../season';
 // The "FirstPicker" field on each game indicates whose pick it is.
 
 // A team not known yet (later playoff rounds), like "TBA" or blank
-const isTBA = (team) => !team || /^(tba|tbd)$/i.test(String(team).trim());
+const isTBA = (team) => !team || /\b(tba|tbd|winner|loser)\b/i.test(String(team).trim());
 const matchupSet = (g) => !isTBA(g.team1) && !isTBA(g.team2);
 
 function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked, submitted }) {
@@ -17,7 +17,8 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
   // Games whose matchup is still TBA can't be picked yet, so they don't block submitting
   const readyGames   = myGames.filter(matchupSet);
   const waitingCount = myGames.length - readyGames.length;
-  const readyLeft    = readyGames.filter(g => !picks[g.id]?.[playerKey]).length;
+  const readyMissing = readyGames.filter(g => !picks[g.id]?.[playerKey]);
+  const readyLeft    = readyMissing.length;
   const allPicked    = myGames.length > 0 && readyLeft === 0;
   const isSubmitted = !!submitted[playerKey];
   // Picks can't change once submitted (until Edit) or once the pool locks
@@ -76,7 +77,7 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
           ) : (
             <>
               <button className="btn btn-green btn-sm" onClick={() => setSubmitted(true)} disabled={!allPicked}>Submit Picks</button>
-              {!allPicked && <span style={{ fontSize:12, color:'var(--text-muted)' }}>Make your {readyLeft} remaining pick{readyLeft === 1 ? '' : 's'} to submit.</span>}
+              {!allPicked && <span style={{ fontSize:12, color:'var(--text-muted)' }}>Still to pick: {readyMissing.map(g => `${g.name} (${g.date})`).join(', ')}</span>}
               {allPicked && waitingCount > 0 && <span style={{ fontSize:12, color:'var(--text-muted)' }}>Games still TBA can be picked once their matchups are set.</span>}
             </>
           )}
