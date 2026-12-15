@@ -43,6 +43,20 @@ function isPast(dateStr) {
   return gameDate < today;
 }
 
+// Teams each player holds in a game. Only the picker chooses; the other player gets
+// the other team. Until the picker chooses, both show as TBD.
+function sides(game, picks) {
+  const pickerKey  = game.billPicker ? 'bill' : 'don';
+  const pickerTeam = picks[game.id]?.[pickerKey];
+  if (!pickerTeam) return { billPick: 'TBD', donPick: 'TBD', billSpread: '', donSpread: '' };
+  const pickedTeam1 = pickerTeam === game.team1;
+  const picked  = { team: pickerTeam,                              spread: pickedTeam1 ? game.spread1 : game.spread2 };
+  const other   = { team: pickedTeam1 ? game.team2 : game.team1,   spread: pickedTeam1 ? game.spread2 : game.spread1 };
+  const bill = pickerKey === 'bill' ? picked : other;
+  const don  = pickerKey === 'bill' ? other  : picked;
+  return { billPick: bill.team, donPick: don.team, billSpread: bill.spread, donSpread: don.spread };
+}
+
 export default function Dashboard({ state, updateState }) {
   const { games, picks, lockTime, phase } = state;
   // Winners only count once picks are locked, and only for games already played
@@ -92,10 +106,7 @@ export default function Dashboard({ state, updateState }) {
   const renderDesktopRow = (game) => {
     const canSet = resultsOpen && !isFutureGame(game.date);
     const result     = results[game.id];
-    const billPick   = picks[game.id]?.bill   || game.team2;
-    const donPick    = picks[game.id]?.don    || game.team1;
-    const billSpread = picks[game.id]?.billSpread || game.spread2;
-    const donSpread  = picks[game.id]?.donSpread  || game.spread1;
+    const { billPick, donPick, billSpread, donSpread } = sides(game, picks);
     const { billDelta, donDelta, settled } = calcGameResult(game, result);
 
     // Determine result display for single Result column
@@ -153,10 +164,7 @@ export default function Dashboard({ state, updateState }) {
   const renderMobileCard = (game) => {
     const canSet = resultsOpen && !isFutureGame(game.date);
     const result     = results[game.id];
-    const billPick   = picks[game.id]?.bill   || game.team2;
-    const donPick    = picks[game.id]?.don    || game.team1;
-    const billSpread = picks[game.id]?.billSpread || game.spread2;
-    const donSpread  = picks[game.id]?.donSpread  || game.spread1;
+    const { billPick, donPick, billSpread, donSpread } = sides(game, picks);
     const { billDelta, donDelta, settled } = calcGameResult(game, result);
     const pickerColor = game.billPicker ? 'var(--bill)' : 'var(--don)';
     return (
