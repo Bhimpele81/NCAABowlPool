@@ -46,7 +46,7 @@ export default function AdminPanel({ state, updateState }) {
       complete: ({ data }) => {
         const parsed = parseCSV(data);
         if (!parsed.length) { showToast('No valid games found in CSV'); return; }
-        updateState({ games: parsed, picks: {}, results: {} });
+        updateState({ games: parsed, picks: {}, results: {}, submitted: {} });
         showToast(`Loaded ${parsed.length} games`);
       },
       error: () => showToast('CSV parse error'),
@@ -96,7 +96,7 @@ export default function AdminPanel({ state, updateState }) {
 
   const clearAll = () => {
     if (!window.confirm('Clear ALL data?')) return;
-    updateState({ games: [], picks: {}, results: {}, lockTime: null, phase: 'setup' });
+    updateState({ games: [], picks: {}, results: {}, submitted: {}, lockTime: null, phase: 'setup' });
     setLockInput('');
     showToast('All data cleared');
   };

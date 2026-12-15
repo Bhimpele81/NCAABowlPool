@@ -8,7 +8,7 @@ import { loadState, saveState, subscribeToState } from './utils/supabase';
 import { SEASON_LABEL, STORAGE_KEY, PREV_ROW_ID, PREV_STORAGE_KEY, isCurrentSeasonState, validResults } from './season';
 
 const DEFAULT_STATE = {
-  games: [], picks: {}, results: {}, lockTime: null, phase: 'setup', season: SEASON_LABEL,
+  games: [], picks: {}, results: {}, submitted: {}, lockTime: null, phase: 'setup', season: SEASON_LABEL,
 };
 
 function readLocal(key) {

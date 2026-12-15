@@ -5,10 +5,16 @@ import React, { useState } from 'react';
 // Team1 = Don's team, Team2 = Bill's team (as set when schedule is loaded).
 // The "FirstPicker" field on each game indicates whose pick it is.
 
-function PicksView({ playerKey, games, picks, updateState, isLocked }) {
+function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked, submitted }) {
   const selClass = playerKey === 'bill' ? 'bill-sel' : 'don-sel';
   const myGames  = games.filter(g => g[`${playerKey}Picker`]);
   const pickedCount = myGames.filter(g => picks[g.id]?.[playerKey]).length;
+  const allPicked = myGames.length > 0 && pickedCount === myGames.length;
+  const isSubmitted = !!submitted[playerKey];
+  // Picks can't change once submitted (until Edit) or once the pool locks
+  const isLocked = phaseLocked || isSubmitted;
+
+  const setSubmitted = (value) => updateState({ submitted: { ...submitted, [playerKey]: value } });
 
   const handlePick = (gameId, team, spread) => {
     if (isLocked) return;
@@ -30,9 +36,27 @@ function PicksView({ playerKey, games, picks, updateState, isLocked }) {
     <div>
       <div style={{ fontSize:12, color:'var(--text-muted)', marginBottom:12 }}>
         My picks: <span style={{ color:'var(--green)', fontWeight:700 }}>{pickedCount}</span> / {myGames.length}
-        {!isLocked && pickedCount === myGames.length && myGames.length > 0 &&
+        {!isLocked && allPicked &&
           <span style={{ color:'var(--gold)', marginLeft:12, fontWeight:600 }}>✓ All picks in!</span>}
+        {isSubmitted &&
+          <span style={{ color:'var(--green)', marginLeft:12, fontWeight:600 }}>✓ Picks submitted</span>}
       </div>
+
+      {!phaseLocked && (
+        <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:12 }}>
+          {isSubmitted ? (
+            <>
+              <button className="btn btn-secondary btn-sm" onClick={() => setSubmitted(false)}>✏ Edit Picks</button>
+              <span style={{ fontSize:12, color:'var(--text-muted)' }}>Click Edit to change a pick before picks lock.</span>
+            </>
+          ) : (
+            <>
+              <button className="btn btn-green btn-sm" onClick={() => setSubmitted(true)} disabled={!allPicked}>Submit Picks</button>
+              {!allPicked && <span style={{ fontSize:12, color:'var(--text-muted)' }}>Make all {myGames.length} picks to submit.</span>}
+            </>
+          )}
+        </div>
+      )}
 
       {games.map(game => {
         const isMine = game[`${playerKey}Picker`];
@@ -160,7 +184,7 @@ export default function SelectionPhase({ state, updateState }) {
             onClick={() => setActivePlayer(key)}
           >
             <div className="picker-tab-name">{label}</div>
-            <div className="picker-tab-sub">{picked} / {total} picks made</div>
+            <div className="picker-tab-sub">{picked} / {total} picks made{(state.submitted || {})[key] ? ' · Submitted' : ''}</div>
           </div>
         ))}
       </div>
@@ -171,6 +195,7 @@ export default function SelectionPhase({ state, updateState }) {
         picks={picks}
         updateState={updateState}
         isLocked={isLocked}
+        submitted={state.submitted || {}}
       />
     </div>
   );
