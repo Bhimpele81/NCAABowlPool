@@ -29,6 +29,31 @@ function Toast({ msg, onDone }) {
   return <div className="toast">✓ {msg}</div>;
 }
 
+// A team not known yet (later playoff rounds), like "TBA" or blank
+const isTBA = (team) => !team || /^(tba|tbd)$/i.test(String(team).trim());
+
+// Fill in a playoff game's teams once earlier rounds are decided. Games set here stay
+// pickable after the pool locks, until their game date.
+function MatchupRow({ game, onSave }) {
+  const [f, setF] = useState({
+    team1: isTBA(game.team1) ? '' : game.team1, spread1: game.spread1 || '',
+    team2: isTBA(game.team2) ? '' : game.team2, spread2: game.spread2 || '',
+  });
+  const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }));
+  const ready = f.team1.trim() && f.team2.trim();
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'90px 1fr 1fr 70px 1fr 70px auto', gap:8, alignItems:'center', padding:'8px 0', borderBottom:'1px solid var(--navy-border)' }}>
+      <div style={{ fontSize:11, color:'var(--text-muted)' }}>{game.date}</div>
+      <div style={{ fontWeight:600, fontSize:13 }}>{game.name} <span style={{ fontSize:11, color: game.billPicker ? 'var(--bill)' : 'var(--don)' }}>({game.billPicker ? 'Bill' : 'Don'} picks)</span></div>
+      <input className="form-input" placeholder="Team 1" value={f.team1} onChange={set('team1')} />
+      <input className="form-input" placeholder="-3.5" value={f.spread1} onChange={set('spread1')} />
+      <input className="form-input" placeholder="Team 2" value={f.team2} onChange={set('team2')} />
+      <input className="form-input" placeholder="3.5" value={f.spread2} onChange={set('spread2')} />
+      <button className="btn btn-primary btn-sm" disabled={!ready} onClick={() => onSave(game.id, f)}>Save</button>
+    </div>
+  );
+}
+
 export default function AdminPanel({ state, updateState }) {
   const { games, picks, results, lockTime, phase } = state;
   const [toast, setToast] = useState(null);
@@ -79,6 +104,17 @@ export default function AdminPanel({ state, updateState }) {
     const nr = { ...results };
     if (nr[gameId] === winner) delete nr[gameId]; else nr[gameId] = winner;
     updateState({ results: nr });
+  };
+
+  // Games still waiting on teams, plus ones set late that nobody has picked yet (so typos can be fixed)
+  const matchupGames = games.filter(g => isTBA(g.team1) || isTBA(g.team2) || (g.lateMatchup && !picks[g.id]?.bill && !picks[g.id]?.don));
+  const saveMatchup = (id, f) => {
+    const np = { ...picks }; delete np[id];   // teams changed, so any old pick no longer applies
+    updateState({
+      games: games.map(g => g.id === id ? { ...g, team1: f.team1.trim(), spread1: f.spread1.trim(), team2: f.team2.trim(), spread2: f.spread2.trim(), lateMatchup: true } : g),
+      picks: np,
+    });
+    showToast('Matchup saved');
   };
 
   const setPhase = (p) => { updateState({ phase: p }); showToast(`Phase: ${p}`); };
@@ -205,6 +241,19 @@ export default function AdminPanel({ state, updateState }) {
           </button>
         </div>
       </div>
+
+      {/* ── PLAYOFF MATCHUPS ── */}
+      {matchupGames.length > 0 && (
+        <div className="card" style={{ marginBottom:16 }}>
+          <div className="card-header">
+            <span className="card-title">Set Playoff Matchups</span>
+            <span style={{ fontSize:12, color:'var(--text-muted)' }}>Saved games can be picked until game day, even after picks lock</span>
+          </div>
+          <div className="card-body">
+            {matchupGames.map(g => <MatchupRow key={g.id} game={g} onSave={saveMatchup} />)}
+          </div>
+        </div>
+      )}
 
       {/* ── RESULTS ENTRY ── */}
       {games.length > 0 && (

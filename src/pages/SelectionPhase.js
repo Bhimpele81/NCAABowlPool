@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { isFutureGame } from '../season';
 
 // Each game is assigned to ONE picker (Bill or Don).
 // The picker chooses which team they want — the other player gets the remaining team.
@@ -24,8 +25,21 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
 
   const setSubmitted = (value) => updateState({ submitted: { ...submitted, [playerKey]: value } });
 
+  // Whether this player can pick or change a game right now.
+  // Before the lock: any game with a set matchup, unless picks are submitted.
+  // After the lock: a game whose matchup was set late (playoffs) can still be picked,
+  // and changed, until its game date. Picks made before the lock stay locked.
+  const canPick = (game) => {
+    if (!matchupSet(game)) return false;
+    if (!phaseLocked) return !isSubmitted;
+    const p = picks[game.id];
+    return !!game.lateMatchup && isFutureGame(game.date) && (!p?.[playerKey] || !!p?.late);
+  };
+
   const handlePick = (gameId, team, spread) => {
-    if (isLocked) return;
+    const game = games.find(g => g.id === gameId);
+    if (!game || !canPick(game)) return;
+    const late = phaseLocked ? { late: true } : {};
     // Clicking the team already picked clears the pick
     if (picks[gameId]?.[playerKey] === team) {
       const { [playerKey]: _t, [`${playerKey}Spread`]: _s, ...rest } = picks[gameId];
@@ -35,7 +49,7 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
     updateState({
       picks: {
         ...picks,
-        [gameId]: { ...picks[gameId], [playerKey]: team, [`${playerKey}Spread`]: spread }
+        [gameId]: { ...picks[gameId], [playerKey]: team, [`${playerKey}Spread`]: spread, ...late }
       }
     });
   };
@@ -99,7 +113,7 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
                       key={team}
                       className={`team-btn ${myPick === team ? selClass + ' selected' : ''}`}
                       onClick={() => handlePick(game.id, team, spread)}
-                      disabled={isLocked || !matchupSet(game)}
+                      disabled={!canPick(game)}
                     >
                       <span className="team-btn-team">{team}</span>
                       <span className="team-btn-spread">{spread}</span>
@@ -120,7 +134,7 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
             </div>
             <div className="pick-status">
               {isMine
-                ? (myPick ? '✅' : !matchupSet(game) ? '⏳' : isLocked ? '❌' : '⭕')
+                ? (myPick ? '✅' : !matchupSet(game) ? '⏳' : canPick(game) ? '⭕' : '❌')
                 : '—'
               }
             </div>
@@ -180,7 +194,7 @@ export default function SelectionPhase({ state, updateState }) {
       {isLocked && (
         <div className="locked-banner">
           <div className="locked-banner-title">🔒 Picks Locked</div>
-          <div className="locked-banner-sub">No more changes — time to watch the games!</div>
+          <div className="locked-banner-sub">Playoff games can still be picked once their matchups are set, until game day.</div>
         </div>
       )}
 
