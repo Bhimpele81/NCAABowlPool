@@ -5,11 +5,19 @@ import React, { useState } from 'react';
 // Team1 = Don's team, Team2 = Bill's team (as set when schedule is loaded).
 // The "FirstPicker" field on each game indicates whose pick it is.
 
+// A team not known yet (later playoff rounds), like "TBA" or blank
+const isTBA = (team) => !team || /^(tba|tbd)$/i.test(String(team).trim());
+const matchupSet = (g) => !isTBA(g.team1) && !isTBA(g.team2);
+
 function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked, submitted }) {
   const selClass = playerKey === 'bill' ? 'bill-sel' : 'don-sel';
   const myGames  = games.filter(g => g[`${playerKey}Picker`]);
   const pickedCount = myGames.filter(g => picks[g.id]?.[playerKey]).length;
-  const allPicked = myGames.length > 0 && pickedCount === myGames.length;
+  // Games whose matchup is still TBA can't be picked yet, so they don't block submitting
+  const readyGames   = myGames.filter(matchupSet);
+  const waitingCount = myGames.length - readyGames.length;
+  const readyLeft    = readyGames.filter(g => !picks[g.id]?.[playerKey]).length;
+  const allPicked    = myGames.length > 0 && readyLeft === 0;
   const isSubmitted = !!submitted[playerKey];
   // Picks can't change once submitted (until Edit) or once the pool locks
   const isLocked = phaseLocked || isSubmitted;
@@ -36,8 +44,10 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
     <div>
       <div style={{ fontSize:12, color:'var(--text-muted)', marginBottom:12 }}>
         My picks: <span style={{ color:'var(--green)', fontWeight:700 }}>{pickedCount}</span> / {myGames.length}
-        {!isLocked && allPicked &&
+        {!isLocked && allPicked && waitingCount === 0 &&
           <span style={{ color:'var(--gold)', marginLeft:12, fontWeight:600 }}>✓ All picks in!</span>}
+        {waitingCount > 0 &&
+          <span style={{ marginLeft:12 }}>{waitingCount} waiting on matchups</span>}
         {isSubmitted &&
           <span style={{ color:'var(--green)', marginLeft:12, fontWeight:600 }}>✓ Picks submitted</span>}
       </div>
@@ -52,7 +62,8 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
           ) : (
             <>
               <button className="btn btn-green btn-sm" onClick={() => setSubmitted(true)} disabled={!allPicked}>Submit Picks</button>
-              {!allPicked && <span style={{ fontSize:12, color:'var(--text-muted)' }}>Make all {myGames.length} picks to submit.</span>}
+              {!allPicked && <span style={{ fontSize:12, color:'var(--text-muted)' }}>Make your {readyLeft} remaining pick{readyLeft === 1 ? '' : 's'} to submit.</span>}
+              {allPicked && waitingCount > 0 && <span style={{ fontSize:12, color:'var(--text-muted)' }}>Games still TBA can be picked once their matchups are set.</span>}
             </>
           )}
         </div>
@@ -88,7 +99,7 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
                       key={team}
                       className={`team-btn ${myPick === team ? selClass + ' selected' : ''}`}
                       onClick={() => handlePick(game.id, team, spread)}
-                      disabled={isLocked}
+                      disabled={isLocked || !matchupSet(game)}
                     >
                       <span className="team-btn-team">{team}</span>
                       <span className="team-btn-spread">{spread}</span>
@@ -109,7 +120,7 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
             </div>
             <div className="pick-status">
               {isMine
-                ? (myPick ? '✅' : isLocked ? '❌' : '⭕')
+                ? (myPick ? '✅' : !matchupSet(game) ? '⏳' : isLocked ? '❌' : '⭕')
                 : '—'
               }
             </div>
