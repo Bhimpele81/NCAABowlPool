@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import Papa from 'papaparse';
 import { calcGameResult, formatMoney } from '../utils/scoring';
+import { isFutureGame } from '../season';
 
 let nextId = Date.now();
 const uid = () => String(++nextId);
@@ -100,7 +101,14 @@ export default function AdminPanel({ state, updateState }) {
 
   const toggleCFP = (id) => updateState({ games: games.map(g => g.id === id ? { ...g, isCFP: !g.isCFP } : g) });
 
+  // Same rule as the Dashboard: winners only after picks lock, and only once the game's date arrives
+  const resultsOpen = phase === 'locked' || phase === 'tracking';
+  const canSetResult = (game) => resultsOpen && !isFutureGame(game.date);
+  const resultHint = resultsOpen ? 'Winners can be entered starting on the game date' : 'Winners can be entered after picks lock';
+
   const setResult = (gameId, winner) => {
+    const game = games.find(g => g.id === gameId);
+    if (!game || !canSetResult(game)) return;
     const nr = { ...results };
     if (nr[gameId] === winner) delete nr[gameId]; else nr[gameId] = winner;
     updateState({ results: nr });
@@ -271,6 +279,7 @@ export default function AdminPanel({ state, updateState }) {
               <div style={{ padding:'12px 16px', borderBottom: settledGames.length ? '1px solid var(--navy-border)' : 'none' }}>
                 <div style={{ fontSize:11, fontWeight:600, textTransform:'uppercase', letterSpacing:1, color:'var(--text-muted)', marginBottom:10 }}>
                   Pending Results
+                  <span style={{ textTransform:'none', letterSpacing:0, fontWeight:400, marginLeft:8 }}>{resultHint}</span>
                 </div>
                 {unsettledGames.map(game => {
                   return (
@@ -290,10 +299,13 @@ export default function AdminPanel({ state, updateState }) {
                       <div style={{ display:'flex', gap:6 }}>
                         <button
                           onClick={() => setResult(game.id, 'bill')}
+                          disabled={!canSetResult(game)}
+                          title={canSetResult(game) ? '' : resultHint}
                           style={{
+                            opacity: canSetResult(game) ? 1 : 0.35,
                             background:'var(--bill-bg)', border:'1px solid var(--blue)',
                             borderRadius:'var(--radius-sm)', padding:'7px 20px',
-                            cursor:'pointer', fontSize:13, fontWeight:700,
+                            cursor: canSetResult(game) ? 'pointer' : 'not-allowed', fontSize:13, fontWeight:700,
                             color:'var(--bill)', transition:'all 0.15s',
                           }}
                           onMouseEnter={e => e.currentTarget.style.background='rgba(37,99,235,0.25)'}
@@ -303,10 +315,13 @@ export default function AdminPanel({ state, updateState }) {
                         </button>
                         <button
                           onClick={() => setResult(game.id, 'don')}
+                          disabled={!canSetResult(game)}
+                          title={canSetResult(game) ? '' : resultHint}
                           style={{
+                            opacity: canSetResult(game) ? 1 : 0.35,
                             background:'var(--don-bg)', border:'1px solid var(--red)',
                             borderRadius:'var(--radius-sm)', padding:'7px 20px',
-                            cursor:'pointer', fontSize:13, fontWeight:700,
+                            cursor: canSetResult(game) ? 'pointer' : 'not-allowed', fontSize:13, fontWeight:700,
                             color:'var(--don)', transition:'all 0.15s',
                           }}
                           onMouseEnter={e => e.currentTarget.style.background='rgba(248,113,113,0.2)'}
@@ -367,8 +382,8 @@ export default function AdminPanel({ state, updateState }) {
                           </td>
                           <td>
                             <div className="winner-btn-group">
-                              <button className={`winner-btn bill-w ${result === 'bill' ? 'active' : ''}`} onClick={() => setResult(game.id, 'bill')}>B</button>
-                              <button className={`winner-btn don-w  ${result === 'don'  ? 'active' : ''}`} onClick={() => setResult(game.id, 'don')}>D</button>
+                              <button className={`winner-btn bill-w ${result === 'bill' ? 'active' : ''}`} onClick={() => setResult(game.id, 'bill')} disabled={!canSetResult(game)}>B</button>
+                              <button className={`winner-btn don-w  ${result === 'don'  ? 'active' : ''}`} onClick={() => setResult(game.id, 'don')} disabled={!canSetResult(game)}>D</button>
 
                             </div>
                           </td>
