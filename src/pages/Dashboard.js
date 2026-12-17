@@ -133,6 +133,11 @@ export default function Dashboard({ state, updateState }) {
             {game.isCFP && <span style={{ fontSize:12 }}>🏆</span>}
             <span style={{ fontWeight:600, fontSize:13 }}>{game.name}</span>
           </div>
+          {(game.time || game.tv) && (
+            <div style={{ fontSize:11, color:'var(--text-muted)', marginTop:2 }}>
+              {[game.time, game.tv].filter(Boolean).join(' · ')}
+            </div>
+          )}
         </td>
         <td><span style={{ fontWeight:600, color:'var(--bill)', fontSize:13 }}>{billPick}</span><span style={{ color:'var(--text-dim)', fontSize:11, marginLeft:4 }}>{billSpread}</span></td>
         <td><span style={{ fontWeight:600, color:'var(--don)', fontSize:13 }}>{donPick}</span><span style={{ color:'var(--text-dim)', fontSize:11, marginLeft:4 }}>{donSpread}</span></td>

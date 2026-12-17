@@ -18,11 +18,44 @@ function parseCSV(rows) {
       const spread2   = (r['Spread2']     || r['spread2']     || r['BillSpread'] || '').trim();
       const cfp       = (r['CFP']         || r['cfp']         || '').trim();
       const firstPick = (r['FirstPicker'] || r['firstPicker'] || r['First'] || 'Bill').trim();
+      const time      = (r['Time']        || r['time']        || '').trim();
+      const tv        = (r['TV']          || r['tv']          || r['Network'] || '').trim();
       const isCFP     = ['true','yes','1','cfp','x'].includes(cfp.toLowerCase());
       const billFirst = firstPick.toLowerCase() === 'bill';
-      return { id: uid(), name, date, team1, spread1, team2, spread2, isCFP, billPicker: billFirst, donPicker: !billFirst };
+      return { id: uid(), name, date, team1, spread1, team2, spread2, isCFP, billPicker: billFirst, donPicker: !billFirst, time, tv };
     })
     .filter(g => g.name);
+}
+
+// Match rows from a times and TV CSV to existing games, by date plus words shared with the
+// game name or team names. Returns { [gameId]: { time, tv } } and the count of unmatched rows.
+const STOP = new Set(['bowl','the','game','cfp','round','first','quarterfinal','semifinal','classic','presented','by','of','and','college','football','playoff']);
+const words = (str) => String(str || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w));
+const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const normDate = (d) => {
+  const slash = String(d || '').trim().match(/^(\d{1,2})\/(\d{1,2})/);   // 12/16 style
+  if (slash) return `${parseInt(slash[2], 10)}-${MONS[parseInt(slash[1], 10) - 1]}`;
+  const m = String(d || '').trim().match(/^(\d{1,2})-([A-Za-z]{3})/);
+  return m ? `${parseInt(m[1], 10)}-${m[2][0].toUpperCase()}${m[2].slice(1, 3).toLowerCase()}` : String(d || '').trim();
+};
+function matchTimes(rows, games) {
+  const updates = {}; let unmatched = 0;
+  rows.forEach(r => {
+    const name = r['Game'] || r['game'] || '';
+    const date = normDate(r['Date'] || r['date']);
+    const time = (r['Time'] || r['time'] || '').trim();
+    const tv   = (r['TV'] || r['tv'] || r['Network'] || '').trim();
+    if (!name || (!time && !tv)) return;
+    const sameDay = games.filter(g => normDate(g.date) === date && !updates[g.id]);
+    const rw = new Set(words(name));
+    const scored = sameDay.map(g => ({ g, score: words(`${g.name} ${g.team1} ${g.team2}`).filter(w => rw.has(w)).length }))
+                          .sort((a, b) => b.score - a.score);
+    let pick = null;
+    if (sameDay.length === 1) pick = sameDay[0];
+    else if (scored.length && scored[0].score > 0 && (scored.length === 1 || scored[0].score > scored[1].score)) pick = scored[0].g;
+    if (pick) updates[pick.id] = { time, tv }; else unmatched++;
+  });
+  return { updates, unmatched };
 }
 
 function Toast({ msg, onDone }) {
@@ -74,6 +107,25 @@ export default function AdminPanel({ state, updateState }) {
         if (!parsed.length) { showToast('No valid games found in CSV'); return; }
         updateState({ games: parsed, picks: {}, results: {}, submitted: {} });
         showToast(`Loaded ${parsed.length} games`);
+      },
+      error: () => showToast('CSV parse error'),
+    });
+    e.target.value = '';
+  };
+
+  // Fill in kickoff times and TV channels only. Games, picks, and results are kept.
+  const timesRef = useRef();
+  const handleTimesCSV = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    Papa.parse(file, {
+      header: true, skipEmptyLines: true,
+      complete: ({ data }) => {
+        const { updates, unmatched } = matchTimes(data, games);
+        const n = Object.keys(updates).length;
+        if (!n) { showToast('No games matched'); return; }
+        updateState({ games: games.map(g => updates[g.id] ? { ...g, ...updates[g.id] } : g) });
+        showToast(`Times and TV set for ${n} games${unmatched ? `, ${unmatched} rows not matched` : ''}`);
       },
       error: () => showToast('CSV parse error'),
     });
@@ -201,7 +253,18 @@ export default function AdminPanel({ state, updateState }) {
               <div className="upload-hint">
                 Date, Game, Team1, Spread1, Team2, Spread2, CFP, FirstPicker<br />
                 12/19, Gasparilla Bowl, Memphis, +5.5, NC State, -5.5, no, Don<br />
-                12/20, CFP First Round, Alabama, -1.5, Oklahoma, +1.5, yes, Bill
+                12/20, CFP First Round, Alabama, -1.5, Oklahoma, +1.5, yes, Bill<br />
+                Optional: Time, TV
+              </div>
+            </div>
+            <div className="upload-zone" style={{ marginTop:12 }}>
+              <input type="file" accept=".csv" ref={timesRef} onChange={handleTimesCSV} />
+              <div className="upload-icon">📺</div>
+              <div className="upload-label">Update Game Times and TV</div>
+              <div className="upload-hint">
+                Keeps all games and picks. Matches each row by date and game name.<br />
+                Game, Date, Time, TV<br />
+                San Juan Bowl, 16-Dec, 7:00 PM ET, ESPN
               </div>
             </div>
           </div>

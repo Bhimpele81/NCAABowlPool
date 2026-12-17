@@ -46,7 +46,10 @@ the NASCAR Pool and PGA Pool apps.
   `lateMatchup`. Such a game can be picked, and changed, after the lock until its game date. Picks
   made after the lock carry `late: true`. Winners only count once picks lock and the game date has arrived.
 - CSV columns accepted: `Game`, `Date` (like `27-Dec`), `Team1`/`Don`, `Spread1`, `Team2`/`Bill`,
-  `Spread2`, `CFP` (true/yes/1/x), `FirstPicker`. Uploading a CSV **replaces** games, picks, and results.
+  `Spread2`, `CFP` (true/yes/1/x), `FirstPicker`, optional `Time` and `TV`. Uploading a CSV **replaces**
+  games, picks, and results.
+- Admin "Update Game Times and TV" takes `Game, Date, Time, TV` and only fills `time`/`tv` on matching
+  games (same date, shared words with the game name or teams). Picks are kept. Shown on the desktop Dashboard.
 - Display order everywhere is Bill first, then Don; Result color matches the winner's player color.
 
 ## Data safety
