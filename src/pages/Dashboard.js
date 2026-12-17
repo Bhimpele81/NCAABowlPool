@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { calcTotals, calcGameResult, formatMoney, moneyClass } from '../utils/scoring';
+import { calcTotals, calcGameResult, formatMoney, moneyClass, formatSpread } from '../utils/scoring';
 import { SEASON_LABEL, SEASON_START_YEAR, isFutureGame, validResults } from '../season';
 
 function Countdown({ lockTime }) {
@@ -54,7 +54,7 @@ function sides(game, picks) {
   const other   = { team: pickedTeam1 ? game.team2 : game.team1,   spread: pickedTeam1 ? game.spread2 : game.spread1 };
   const bill = pickerKey === 'bill' ? picked : other;
   const don  = pickerKey === 'bill' ? other  : picked;
-  return { billPick: bill.team, donPick: don.team, billSpread: bill.spread, donSpread: don.spread };
+  return { billPick: bill.team, donPick: don.team, billSpread: formatSpread(bill.spread), donSpread: formatSpread(don.spread) };
 }
 
 export default function Dashboard({ state, updateState }) {

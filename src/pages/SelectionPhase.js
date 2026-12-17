@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { isFutureGame } from '../season';
+import { formatSpread } from '../utils/scoring';
 
 // Each game is assigned to ONE picker (Bill or Don).
 // The picker chooses which team they want — the other player gets the remaining team.
@@ -117,7 +118,7 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
                       disabled={!canPick(game)}
                     >
                       <span className="team-btn-team">{team}</span>
-                      <span className="team-btn-spread">{spread}</span>
+                      <span className="team-btn-spread">{formatSpread(spread)}</span>
                     </button>
                   ))}
                 </div>

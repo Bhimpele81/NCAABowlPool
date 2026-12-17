@@ -79,3 +79,12 @@ export function moneyClass(n) {
   if (n < 0) return 'neg';
   return 'zero';
 }
+
+// Show a spread with its sign, so underdogs read "+1.5" (stored values may lack the "+")
+export function formatSpread(spread) {
+  const s = String(spread ?? '').trim();
+  if (!s) return '';
+  const n = parseFloat(s);
+  if (!isNaN(n) && n > 0 && !s.startsWith('+')) return `+${s}`;
+  return s;
+}
