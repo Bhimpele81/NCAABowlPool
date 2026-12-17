@@ -27,8 +27,8 @@ function parseCSV(rows) {
     .filter(g => g.name);
 }
 
-// Match rows from a times and TV CSV to existing games, by date plus words shared with the
-// game name or team names. Returns { [gameId]: { time, tv } } and the count of unmatched rows.
+// Match rows from a times and TV CSV to existing games: same date, plus an exact team in
+// parentheses or the most words shared with the game name or team names. Returns { [gameId]: { time, tv } } and the count of unmatched rows.
 const STOP = new Set(['bowl','the','game','cfp','round','first','quarterfinal','semifinal','classic','presented','by','of','and','college','football','playoff']);
 const words = (str) => String(str || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w));
 const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -39,23 +39,40 @@ const normDate = (d) => {
   return m ? `${parseInt(m[1], 10)}-${m[2][0].toUpperCase()}${m[2].slice(1, 3).toLowerCase()}` : String(d || '').trim();
 };
 function matchTimes(rows, games) {
-  const updates = {}; let unmatched = 0;
-  rows.forEach(r => {
-    const name = r['Game'] || r['game'] || '';
-    const date = normDate(r['Date'] || r['date']);
-    const time = (r['Time'] || r['time'] || '').trim();
-    const tv   = (r['TV'] || r['tv'] || r['Network'] || '').trim();
-    if (!name || (!time && !tv)) return;
-    const sameDay = games.filter(g => normDate(g.date) === date && !updates[g.id]);
-    const rw = new Set(words(name));
+  const updates = {};
+  const lc = (x) => String(x || '').trim().toLowerCase();
+  const parsed = rows.map(r => ({
+    name: r['Game'] || r['game'] || '',
+    date: normDate(r['Date'] || r['date']),
+    time: (r['Time'] || r['time'] || '').trim(),
+    tv:   (r['TV'] || r['tv'] || r['Network'] || '').trim(),
+  })).filter(r => r.name && (r.time || r.tv));
+
+  const tryMatch = (r) => {
+    const sameDay = games.filter(g => normDate(g.date) === r.date && !updates[g.id]);
+    // A team named in parentheses, like "CFP First Round (Texas)", wins on an exact team name
+    const paren = lc((r.name.match(/\(([^)]+)\)/) || [])[1]);
+    if (paren) {
+      const exact = sameDay.filter(g => lc(g.team1) === paren || lc(g.team2) === paren);
+      if (exact.length === 1) return exact[0];
+    }
+    const rw = new Set(words(r.name));
     const scored = sameDay.map(g => ({ g, score: words(`${g.name} ${g.team1} ${g.team2}`).filter(w => rw.has(w)).length }))
                           .sort((a, b) => b.score - a.score);
-    let pick = null;
-    if (sameDay.length === 1) pick = sameDay[0];
-    else if (scored.length && scored[0].score > 0 && (scored.length === 1 || scored[0].score > scored[1].score)) pick = scored[0].g;
-    if (pick) updates[pick.id] = { time, tv }; else unmatched++;
-  });
-  return { updates, unmatched };
+    if (scored.length && scored[0].score > 0 && (scored.length === 1 || scored[0].score > scored[1].score)) return scored[0].g;
+    return null;
+  };
+
+  // Two passes: a row that ties at first can match once the other games on that day are taken
+  let pending = parsed;
+  for (let pass = 0; pass < 2; pass++) {
+    pending = pending.filter(r => {
+      const g = tryMatch(r);
+      if (g) { updates[g.id] = { time: r.time, tv: r.tv }; return false; }
+      return true;
+    });
+  }
+  return { updates, unmatched: pending.length };
 }
 
 function Toast({ msg, onDone }) {
