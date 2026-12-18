@@ -99,8 +99,10 @@ export default function Dashboard({ state, updateState }) {
   };
 
   // Split games into upcoming and past
-  const upcomingGames = games.filter(g => !isPast(g.date));
-  const pastGames     = games.filter(g =>  isPast(g.date));
+  // A game is completed once it has a winner or its date has passed
+  const isDone = (g) => !!results[g.id] || isPast(g.date);
+  const upcomingGames = games.filter(g => !isDone(g));
+  const pastGames     = games.filter(g =>  isDone(g));
 
   // Reusable game row renderer for desktop table
   const renderDesktopRow = (game) => {
