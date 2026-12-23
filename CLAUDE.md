@@ -57,7 +57,8 @@ the NASCAR Pool and PGA Pool apps.
   `americanfootball_ncaaf`, `markets=spreads`, `bookmakers=draftkings,fanduel`.
 - The API key is saved in Bill's `nfl-confidence-picks` skill. **Never commit it: this repo is public.**
 - Cloud sessions need the **NCAABowlPool** environment, which allows the odds and Supabase hosts.
-- When the books differ, prefer the half-point line, since the site has no push button.
+- **Every line must end in .5 so there can be no ties** (Bill's rule; the site has no push button). If one
+  book has a whole number, use the other book's .5 line. If neither has a .5 line, ask Bill which way to move it.
 
 ## Data safety
 - Realtime updates from Supabase set `isRemoteUpdate` so they are **not** echoed back as saves. That
