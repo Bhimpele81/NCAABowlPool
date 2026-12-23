@@ -52,6 +52,13 @@ the NASCAR Pool and PGA Pool apps.
   games (same date, shared words with the game name or teams). Picks are kept. Shown on the desktop Dashboard.
 - Display order everywhere is Bill first, then Don; Result color matches the winner's player color.
 
+## Odds source
+- Use Bill's account at The Odds API (`api.the-odds-api.com`) for spreads, not articles or odds pages. Sport key
+  `americanfootball_ncaaf`, `markets=spreads`, `bookmakers=draftkings,fanduel`.
+- The API key is saved in Bill's `nfl-confidence-picks` skill. **Never commit it: this repo is public.**
+- Cloud sessions need the **NCAABowlPool** environment, which allows the odds and Supabase hosts.
+- When the books differ, prefer the half-point line, since the site has no push button.
+
 ## Data safety
 - Realtime updates from Supabase set `isRemoteUpdate` so they are **not** echoed back as saves. That
   guard is why this app did not have the stale-device overwrite bug NASCAR had. Keep it.
