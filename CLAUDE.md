@@ -58,7 +58,8 @@ the NASCAR Pool and PGA Pool apps.
 - The API key is saved in Bill's `nfl-confidence-picks` skill. **Never commit it: this repo is public.**
 - Cloud sessions need the **NCAABowlPool** environment, which allows the odds and Supabase hosts.
 - **Every line must end in .5 so there can be no ties** (Bill's rule; the site has no push button). If one
-  book has a whole number, use the other book's .5 line. If neither has a .5 line, ask Bill which way to move it.
+  book has a whole number, use the other book's .5 line. If neither has a .5 line, add .5 to
+  the existing line (-3 / +3 becomes -3.5 / +3.5).
 
 ## Data safety
 - Realtime updates from Supabase set `isRemoteUpdate` so they are **not** echoed back as saves. That
