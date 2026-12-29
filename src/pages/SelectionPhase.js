@@ -3,7 +3,8 @@ import { isFutureGame } from '../season';
 import { formatSpread } from '../utils/scoring';
 
 // Each game is assigned to ONE picker (Bill or Don).
-// The picker chooses which team they want — the other player gets the remaining team.
+// The picker chooses which team they want, and the other player gets the remaining team.
+// Each player sees only the games they pick.
 // Team1 = Don's team, Team2 = Bill's team (as set when schedule is loaded).
 // The "FirstPicker" field on each game indicates whose pick it is.
 
@@ -12,6 +13,7 @@ const isTBA = (team) => !team || /\b(tba|tbd|winner|loser)\b/i.test(String(team)
 const matchupSet = (g) => !isTBA(g.team1) && !isTBA(g.team2);
 
 function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked, submitted }) {
+  const otherName = playerKey === 'bill' ? 'Don' : 'Bill';
   const selClass = playerKey === 'bill' ? 'bill-sel' : 'don-sel';
   const myGames  = games.filter(g => g[`${playerKey}Picker`]);
   const pickedCount = myGames.filter(g => picks[g.id]?.[playerKey]).length;
@@ -85,9 +87,12 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
         </div>
       )}
 
-      {games.map(game => {
-        const isMine = game[`${playerKey}Picker`];
+      {myGames.map(game => {
         const myPick = picks[game.id]?.[playerKey];
+        // Once a pick is made, name the team the other player ends up with
+        const otherSide = !myPick ? null
+          : myPick === game.team1 ? { team: game.team2, spread: game.spread2 }
+          : { team: game.team1, spread: game.spread1 };
 
         return (
           <div key={game.id} className={`pick-row ${game.isCFP ? 'cfp-pick' : ''}`}>
@@ -97,48 +102,32 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
             </div>
             <div>
               <div className="pick-row-game">{game.name}</div>
-              {!isMine && (
+              {otherSide && (
                 <div className="pick-row-game-sub">
-                  {playerKey === 'bill' ? "Don's pick" : "Bill's pick"} — you get the other team
+                  {otherName} gets {otherSide.team} {formatSpread(otherSide.spread)}
                 </div>
               )}
             </div>
             <div>
-              {isMine ? (
-                // This player picks — show both teams as options
-                <div className="team-btn-pair">
-                  {[
-                    { team: game.team1, spread: game.spread1 },
-                    { team: game.team2, spread: game.spread2 },
-                  ].map(({ team, spread }) => (
-                    <button
-                      key={team}
-                      className={`team-btn ${myPick === team ? selClass + ' selected' : ''}`}
-                      onClick={() => handlePick(game.id, team, spread)}
-                      disabled={!canPick(game)}
-                    >
-                      <span className="team-btn-team">{team}</span>
-                      <span className="team-btn-spread">{formatSpread(spread)}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                // Other player's pick — show what they picked (or TBD)
-                <div className="other-assigned">
-                  {picks[game.id]?.[playerKey === 'bill' ? 'don' : 'bill']
-                    ? <>Their pick: <strong style={{ color: playerKey === 'bill' ? 'var(--don)' : 'var(--bill)' }}>
-                        {picks[game.id]?.[playerKey === 'bill' ? 'don' : 'bill']}
-                      </strong> — you get the other team</>
-                    : 'Waiting on their pick — you get the other team'
-                  }
-                </div>
-              )}
+              <div className="team-btn-pair">
+                {[
+                  { team: game.team1, spread: game.spread1 },
+                  { team: game.team2, spread: game.spread2 },
+                ].map(({ team, spread }) => (
+                  <button
+                    key={team}
+                    className={`team-btn ${myPick === team ? selClass + ' selected' : ''}`}
+                    onClick={() => handlePick(game.id, team, spread)}
+                    disabled={!canPick(game)}
+                  >
+                    <span className="team-btn-team">{team}</span>
+                    <span className="team-btn-spread">{formatSpread(spread)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="pick-status">
-              {isMine
-                ? (myPick ? '✅' : !matchupSet(game) ? '⏳' : canPick(game) ? '⭕' : '❌')
-                : '—'
-              }
+              {myPick ? '✅' : !matchupSet(game) ? '⏳' : canPick(game) ? '⭕' : '❌'}
             </div>
           </div>
         );
@@ -149,7 +138,7 @@ function PicksView({ playerKey, games, picks, updateState, isLocked: phaseLocked
 
 export default function SelectionPhase({ state, updateState }) {
   const { games, picks, phase, lockTime } = state;
-  const [activePlayer, setActivePlayer] = useState('bill');
+  const [activePlayer, setActivePlayer] = useState(null);   // nobody until a name is selected
   const isLocked = phase === 'locked' || phase === 'tracking';
 
   if (!games || games.length === 0) {
@@ -183,7 +172,7 @@ export default function SelectionPhase({ state, updateState }) {
         <div>
           <div className="picks-hero-title">Make Your Picks</div>
           <div className="picks-hero-sub">
-            You alternate picking games. The picker chooses their team — the other player gets what's left.
+            Select your name below to see the games you need to pick. The other player gets the team you don't choose.
             {lockTime && !isLocked && (
               <span style={{ color:'var(--gold)', marginLeft:8 }}>
                 Locks: {new Date(lockTime).toLocaleString()}
@@ -216,14 +205,16 @@ export default function SelectionPhase({ state, updateState }) {
         ))}
       </div>
 
-      <PicksView
-        playerKey={activePlayer}
-        games={games}
-        picks={picks}
-        updateState={updateState}
-        isLocked={isLocked}
-        submitted={state.submitted || {}}
-      />
+      {activePlayer && (
+        <PicksView
+          playerKey={activePlayer}
+          games={games}
+          picks={picks}
+          updateState={updateState}
+          isLocked={isLocked}
+          submitted={state.submitted || {}}
+        />
+      )}
     </div>
   );
 }
