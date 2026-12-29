@@ -170,9 +170,9 @@ export default function SelectionPhase({ state, updateState }) {
     <div>
       <div className="picks-hero">
         <div>
-          <div className="picks-hero-title">Make Your Picks</div>
+          <div className="picks-hero-title">{activePlayer ? 'Make Your Picks' : 'Who are you?'}</div>
           <div className="picks-hero-sub">
-            Select your name below to see the games you need to pick.
+            {!activePlayer && 'Tap your name to see your picks.'}
             {lockTime && !isLocked && (
               <span style={{ color:'var(--gold)', marginLeft:8 }}>
                 Locks: {new Date(lockTime).toLocaleString()}
@@ -182,14 +182,7 @@ export default function SelectionPhase({ state, updateState }) {
         </div>
       </div>
 
-      {isLocked && (
-        <div className="locked-banner">
-          <div className="locked-banner-title">🔒 Picks Locked</div>
-          <div className="locked-banner-sub">Playoff games can still be picked once their matchups are set, until game day.</div>
-        </div>
-      )}
-
-      <div className="picker-tabs">
+      <div className={`picker-tabs ${activePlayer ? '' : 'choose'}`}>
         {[
           { key:'bill', label:'Bill', picked:billPicked, total:billGames },
           { key:'don',  label:'Don',  picked:donPicked,  total:donGames  },
@@ -199,11 +192,18 @@ export default function SelectionPhase({ state, updateState }) {
             className={`picker-tab ${key}-tab ${activePlayer === key ? 'active' : ''}`}
             onClick={() => setActivePlayer(key)}
           >
-            <div className="picker-tab-name">{label}</div>
+            <div className="picker-tab-name">{activePlayer ? label : `I'm ${label}`}</div>
             <div className="picker-tab-sub">{picked} / {total} picks made{(state.submitted || {})[key] ? ' · Submitted' : ''}</div>
           </div>
         ))}
       </div>
+
+      {activePlayer && isLocked && (
+        <div className="locked-banner">
+          <div className="locked-banner-title">🔒 Picks Locked</div>
+          <div className="locked-banner-sub">Playoff games can still be picked once their matchups are set, until game day.</div>
+        </div>
+      )}
 
       {activePlayer && (
         <PicksView

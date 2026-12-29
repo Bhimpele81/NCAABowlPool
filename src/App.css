@@ -278,6 +278,13 @@ body {
 .picker-tab.active.bill-tab .picker-tab-name { color: var(--bill); }
 .picker-tab.active.don-tab  .picker-tab-name { color: var(--don); }
 .picker-tab-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+/* Before a name is selected, the names are big solid buttons */
+.picker-tabs.choose .picker-tab { padding: 24px 18px; text-align: center; }
+.picker-tabs.choose .bill-tab { background: #2563eb; border-color: #60a5fa; }
+.picker-tabs.choose .don-tab  { background: #b91c1c; border-color: #f87171; }
+.picker-tabs.choose .picker-tab:hover { filter: brightness(1.12); }
+.picker-tabs.choose .picker-tab-name { font-size: 22px; }
+.picker-tabs.choose .picker-tab-sub  { color: var(--white); }
 
 .pick-row {
   background: var(--navy-card); border: 1px solid var(--navy-border);
