@@ -326,6 +326,14 @@ body {
 .locked-banner-sub { font-size: 13px; color: var(--text-muted); }
 
 /* ── ADMIN ── */
+.matchup-row {
+  display: grid; grid-template-columns: 90px 1fr 1fr 70px 1fr 70px auto;
+  gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--navy-border);
+}
+.pending-row {
+  display: grid; grid-template-columns: 90px 1fr auto 28px;
+  gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--navy-border);
+}
 .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
 
 .phase-control { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -409,4 +417,17 @@ body {
   .header-nav    { order: 3; width: 100%; margin-left: 0; }
   .header-nav .nav-btn { flex: 1 1 auto; padding: 9px 4px; text-align: center; white-space: nowrap; }
   .nav-long      { display: none; }
+}
+
+/* Phone Admin: each playoff matchup stacks as date, game, one line per team, then Save */
+@media (max-width: 760px) {
+  .matchup-row { grid-template-columns: minmax(0, 1fr) 84px; padding: 12px 0; }
+  .matchup-row > div:nth-child(-n+2), .matchup-row > .btn { grid-column: 1 / -1; }
+  .matchup-row > .btn { justify-content: center; padding: 9px; }
+  .pending-row { grid-template-columns: minmax(0, 1fr) auto 28px; gap: 4px 8px; }
+  .pending-row > div:first-child { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+}
+@media (max-width: 370px) {
+  .data-table td, .data-table th { padding: 8px 3px; }
+  .winner-btn { padding: 3px 7px; }
 }

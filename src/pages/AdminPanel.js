@@ -93,7 +93,7 @@ function MatchupRow({ game, onSave }) {
   const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }));
   const ready = f.team1.trim() && f.team2.trim();
   return (
-    <div style={{ display:'grid', gridTemplateColumns:'90px 1fr 1fr 70px 1fr 70px auto', gap:8, alignItems:'center', padding:'8px 0', borderBottom:'1px solid var(--navy-border)' }}>
+    <div className="matchup-row">
       <div style={{ fontSize:11, color:'var(--text-muted)' }}>{game.date}</div>
       <div style={{ fontWeight:600, fontSize:13 }}>{game.name} <span style={{ fontSize:11, color: game.billPicker ? 'var(--bill)' : 'var(--don)' }}>({game.billPicker ? 'Bill' : 'Don'} picks)</span></div>
       <input className="form-input" placeholder="Team 1" value={f.team1} onChange={set('team1')} />
@@ -363,11 +363,7 @@ export default function AdminPanel({ state, updateState }) {
                 </div>
                 {unsettledGames.map(game => {
                   return (
-                    <div key={game.id} style={{
-                      display:'grid', gridTemplateColumns:'90px 1fr auto 28px',
-                      gap:10, alignItems:'center', padding:'8px 0',
-                      borderBottom:'1px solid var(--navy-border)',
-                    }}>
+                    <div key={game.id} className="pending-row">
                       {/* Date + name */}
                       <div>
                         <div style={{ fontSize:11, color:'var(--text-muted)' }}>{game.date}</div>
@@ -429,9 +425,9 @@ export default function AdminPanel({ state, updateState }) {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Date</th>
+                      <th className="desktop-only">Date</th>
                       <th>Game</th>
-                      <th>Winner</th>
+                      <th className="desktop-only">Winner</th>
                       <th style={{ color:'var(--bill)' }}>Bill</th>
                       <th style={{ color:'var(--don)' }}>Don</th>
                       <th>Change</th>
@@ -444,12 +440,12 @@ export default function AdminPanel({ state, updateState }) {
                       const { billDelta, donDelta } = calcGameResult(game, result);
                       return (
                         <tr key={game.id} className={game.isCFP ? 'cfp-row' : ''}>
-                          <td style={{ fontSize:12, color:'var(--text-muted)' }}>{game.date}</td>
+                          <td className="desktop-only" style={{ fontSize:12, color:'var(--text-muted)' }}>{game.date}</td>
                           <td>
                             <span style={{ fontWeight:600 }}>{game.name}</span>
                             {game.isCFP && <span className="badge badge-cfp" style={{ marginLeft:6 }}>CFP</span>}
                           </td>
-                          <td>
+                          <td className="desktop-only">
                             {result === 'bill' && <span className="result-chip bill-win">✓ Bill</span>}
                             {result === 'don'  && <span className="result-chip don-win">✓ Don</span>}
                             {result === 'push' && <span className="result-chip push">Push</span>}
