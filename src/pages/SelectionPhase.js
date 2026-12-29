@@ -172,7 +172,7 @@ export default function SelectionPhase({ state, updateState }) {
         <div>
           <div className="picks-hero-title">Make Your Picks</div>
           <div className="picks-hero-sub">
-            Select your name below to see the games you need to pick. The other player gets the team you don't choose.
+            Select your name below to see the games you need to pick.
             {lockTime && !isLocked && (
               <span style={{ color:'var(--gold)', marginLeft:8 }}>
                 Locks: {new Date(lockTime).toLocaleString()}
