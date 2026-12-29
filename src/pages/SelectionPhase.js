@@ -172,7 +172,7 @@ export default function SelectionPhase({ state, updateState }) {
         <div>
           <div className="picks-hero-title">{activePlayer ? 'Make Your Picks' : 'Who are you?'}</div>
           <div className="picks-hero-sub">
-            {!activePlayer && 'Tap your name to see your picks.'}
+            {!activePlayer && 'Tap your name to make your picks.'}
             {lockTime && !isLocked && (
               <span style={{ color:'var(--gold)', marginLeft:8 }}>
                 Locks: {new Date(lockTime).toLocaleString()}
