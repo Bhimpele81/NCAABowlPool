@@ -401,3 +401,12 @@ body {
   .picker-tabs  { grid-template-columns: 1fr; }
   .data-table td, .data-table th { padding: 8px 6px; }
 }
+
+/* Phone header: logo and status on top, all five menu tabs in one row below */
+@media (max-width: 760px) {
+  .header-inner  { flex-wrap: wrap; height: auto; padding: 8px 8px 6px; gap: 6px 8px; }
+  .header-status { margin-left: auto; white-space: nowrap; }
+  .header-nav    { order: 3; width: 100%; margin-left: 0; }
+  .header-nav .nav-btn { flex: 1 1 auto; padding: 9px 4px; text-align: center; white-space: nowrap; }
+  .nav-long      { display: none; }
+}
