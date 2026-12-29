@@ -39,7 +39,8 @@ the NASCAR Pool and PGA Pool apps.
   spread; the other player gets the remaining team.
 - **Picker wins: picker +$5, other player -$5. Picker loses: picker -$10, other player +$10.**
   Push = $0. **CFP games double** every amount.
-- Phases: `setup` (no schedule yet) -> `picking` -> `locked` (auto at `lockTime`) -> `tracking`.
+- Phases: `setup` (no schedule yet) -> `picking` -> `locked` (auto at `lockTime`). Older seasons may hold `tracking`,
+  which behaves the same as `locked`; its Admin button was removed.
 - Players can Submit picks (locks their own picks) and Edit to unlock, until the pool locks. Games
   with a TBA team do not block submitting.
 - Playoff games: Admin fills TBA teams under "Set Playoff Matchups", which marks the game

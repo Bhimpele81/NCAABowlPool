@@ -105,12 +105,19 @@ function MatchupRow({ game, onSave }) {
   );
 }
 
+// A saved time as the local "YYYY-MM-DDTHH:MM" text a datetime-local field expects
+const toLocalInput = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
 export default function AdminPanel({ state, updateState }) {
   const { games, picks, results, lockTime, phase } = state;
   const [toast, setToast] = useState(null);
   const fileRef = useRef();
   const [form, setForm] = useState({ name:'', date:'', team1:'', spread1:'', team2:'', spread2:'', isCFP:false, firstPicker:'Bill' });
-  const [lockInput, setLockInput] = useState(lockTime ? new Date(lockTime).toISOString().slice(0,16) : '');
+  const [lockInput, setLockInput] = useState(toLocalInput(lockTime));
 
   const showToast = (msg) => setToast(msg);
 
@@ -237,9 +244,8 @@ export default function AdminPanel({ state, updateState }) {
                 { key:'setup',    label:'⚙ Setup'      },
                 { key:'picking',  label:'✏ Picks Open' },
                 { key:'locked',   label:'🔒 Locked'     },
-                { key:'tracking', label:'📊 Tracking'   },
               ].map(({ key, label }) => (
-                <button key={key} className={`phase-btn ${phase === key ? 'active' : ''}`} onClick={() => setPhase(key)}>
+                <button key={key} className={`phase-btn ${phase === key || (key === 'locked' && phase === 'tracking') ? 'active' : ''}`} onClick={() => setPhase(key)}>
                   {label}
                 </button>
               ))}
