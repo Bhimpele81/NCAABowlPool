@@ -20,7 +20,8 @@ the NASCAR Pool and PGA Pool apps.
   it. If the season's row does not exist yet, it is created from a current-season schedule found in
   the previous row or this device's copy. Auto-locks picks when `lockTime` passes.
 - `src/pages/Dashboard.js`: game table with the single **Result** column (replaced separate Bill$ and
-  Don$ columns), totals, records, lock countdown. Dates use `SEASON_START_YEAR` from `season.js`.
+  Don$ columns), totals, records, lock countdown. A game stays on top until its
+  winner is selected, even after its date passes.
 - `src/pages/SelectionPhase.js`: the Picks page. Select a name first, then only that player's games show.
 - `src/pages/AdminPanel.js`: CSV upload (papaparse), manual game add, results entry, lock time, phase.
 - `src/utils/scoring.js`: payout math. `src/utils/supabase.js`: client, one `pool_state` row per

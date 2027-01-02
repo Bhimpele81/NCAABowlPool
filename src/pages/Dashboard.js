@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { calcTotals, calcGameResult, formatMoney, moneyClass, formatSpread } from '../utils/scoring';
-import { SEASON_LABEL, SEASON_START_YEAR, isFutureGame, validResults } from '../season';
+import { SEASON_LABEL, isFutureGame, validResults } from '../season';
 
 function Countdown({ lockTime }) {
   const [remaining, setRemaining] = useState('');
@@ -19,28 +19,6 @@ function Countdown({ lockTime }) {
     return () => clearInterval(t);
   }, [lockTime]);
   return <span className="lock-countdown">{remaining}</span>;
-}
-
-// Parse dates like "13-Dec", "1-Jan" into a comparable date
-// Bowl season spans Dec-Jan so Jan = next year
-function parseGameDate(dateStr) {
-  if (!dateStr) return new Date(9999, 0, 1);
-  const parts = dateStr.split('-');
-  if (parts.length !== 2) return new Date(9999, 0, 1);
-  const day = parseInt(parts[0]);
-  const months = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
-  const month = months[parts[1]];
-  if (month === undefined) return new Date(9999, 0, 1);
-  // Jan/Feb are the year after the season starts
-  const year = month <= 1 ? SEASON_START_YEAR + 1 : SEASON_START_YEAR;
-  return new Date(year, month, day);
-}
-
-function isPast(dateStr) {
-  const gameDate = parseGameDate(dateStr);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return gameDate < today;
 }
 
 // Teams each player holds in a game. Only the picker chooses; the other player gets
@@ -99,8 +77,8 @@ export default function Dashboard({ state, updateState }) {
   };
 
   // Split games into upcoming and past
-  // A game is completed once it has a winner or its date has passed
-  const isDone = (g) => !!results[g.id] || isPast(g.date);
+  // A game stays on top until its winner is selected, even if its date has passed (postponements)
+  const isDone = (g) => !!results[g.id];
   const upcomingGames = games.filter(g => !isDone(g));
   const pastGames     = games.filter(g =>  isDone(g));
 
